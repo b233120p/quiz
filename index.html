@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扉のクイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Noto+Serif+JP:wght@300;400;700&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d070;
+    --wood-dark: #2a1a0a;
+    --candle: #ff8c00;
+    --parchment: #f5e8c8;
+    --ink: #2a1a08;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0806;
+    font-family: 'Noto Serif JP', serif;
+    overflow: hidden;
+    height: 100vh; width: 100vw;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== HALLWAY ===== */
+  #scene {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse 60% 80% at 50% 50%, #1a1008 0%, #080503 100%);
+  }
+  #scene::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(255,255,255,0.015) 60px, rgba(255,255,255,0.015) 62px),
+      repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.01) 80px, rgba(255,255,255,0.01) 82px);
+    pointer-events: none;
+  }
+  #scene::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 25% 60% at 5% 35%, rgba(255,120,20,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 25% 60% at 95% 35%, rgba(255,120,20,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 30% at 50% 100%, rgba(0,0,0,0.8) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 20% at 50% 0%, rgba(0,0,0,0.6) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* ===== TORCHES ===== */
+  .torch { position: absolute; top: 28%; width: 12px; height: 60px; }
+  .torch.left { left: 6%; }
+  .torch.right { right: 6%; }
+  .torch-body { width: 100%; height: 70%; background: linear-gradient(to bottom, #5a3518, #3a2010); border-radius: 2px; position: absolute; bottom: 0; }
+  .torch-flame {
+    position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 28px; border-radius: 50% 50% 20% 20%;
+    background: radial-gradient(ellipse at 50% 80%, #fff700, #ff8c00 40%, #ff4500 70%, transparent);
+    animation: flicker 0.15s infinite alternate;
+    box-shadow: 0 0 20px 10px rgba(255,120,0,0.4), 0 0 50px 20px rgba(255,80,0,0.2);
+  }
+  @keyframes flicker {
+    from { transform: translateX(-50%) scaleX(1) scaleY(1); opacity: 1; }
+    to { transform: translateX(-52%) scaleX(0.9) scaleY(1.05); opacity: 0.9; }
+  }
+
+  /* ===== DOOR AREA ===== */
+  #door-area {
+    position: relative; display: flex; flex-direction: column; align-items: center; z-index: 10;
+  }
+
+  #progress { display: flex; gap: 9px; margin-bottom: 22px; align-items: center; }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #3a2a10; background: #1a1008; color: #5a4020;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel Decorative', serif; font-size: 9px;
+    transition: all 0.5s ease;
+  }
+  .step-dot.done { border-color: var(--gold); background: radial-gradient(circle, #3a2800, #1a1000); color: var(--gold); box-shadow: 0 0 12px rgba(201,168,76,0.5); }
+  .step-dot.active { border-color: var(--gold-light); background: radial-gradient(circle, #5a3800, #2a1800); color: var(--gold-light); box-shadow: 0 0 20px rgba(240,208,112,0.6); transform: scale(1.2); }
+  .step-line { width: 18px; height: 2px; background: #2a1a08; transition: background 0.5s; }
+  .step-line.done { background: var(--gold); }
+
+  /* ===== DOOR ===== */
+  #door-wrapper { perspective: 1000px; width: 210px; height: 300px; position: relative; }
+  #door-wrapper.double { width: 270px; }
+
+  .door-frame {
+    position: absolute; inset: -16px -20px;
+    border: 12px solid var(--wood-dark); border-radius: 4px 4px 0 0; background: #100a04;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.9),
+      inset 4px 0 8px rgba(201,168,76,0.1), inset -4px 0 8px rgba(201,168,76,0.1);
+    z-index: 0;
+  }
+  .door-frame::before {
+    content: ''; position: absolute; top: -40px; left: -12px; right: -12px; height: 50px;
+    background: var(--wood-dark); border-radius: 50% 50% 0 0; border-top: 4px solid #1a1008;
+  }
+
+  .door-number {
+    font-family: 'Cinzel Decorative', serif; color: var(--gold); font-size: 12px; letter-spacing: 3px;
+    text-shadow: 0 0 15px rgba(201,168,76,0.8); white-space: nowrap;
+    margin-bottom: 14px;
+  }
+
+  .door-panel {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #4a2e12 0%, #5a3818 20%, #3a2010 40%, #6a4520 55%, #3a2010 70%, #5a3818 85%, #4a2e12 100%);
+    border-radius: 2px; transform-origin: left center; transform-style: preserve-3d;
+    transition: transform 1.2s cubic-bezier(0.4,0,0.2,1); z-index: 5;
+    box-shadow: inset -3px 0 8px rgba(0,0,0,0.6), 3px 0 15px rgba(0,0,0,0.5);
+  }
+  .door-panel::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(180deg, transparent 0px, transparent 18px, rgba(0,0,0,0.08) 18px, rgba(0,0,0,0.08) 20px),
+      repeating-linear-gradient(177deg, transparent 0px, transparent 40px, rgba(255,255,255,0.02) 40px, rgba(255,255,255,0.02) 42px);
+    border-radius: 2px;
+  }
+  .door-panel::after {
+    content: ''; position: absolute; inset: 12px;
+    border: 3px solid rgba(0,0,0,0.4); border-radius: 1px;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,0.05), 8px 8px 0 rgba(0,0,0,0.2), -2px -2px 0 rgba(255,255,255,0.05);
+  }
+  .door-knob {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f0d070, #c9a84c 50%, #8a6020);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.3); z-index: 10;
+  }
+  .door-panel.left-panel { width: 50%; transform-origin: left center; }
+  .door-panel.right-panel { width: 50%; left: 50%; transform-origin: right center; box-shadow: inset 3px 0 8px rgba(0,0,0,0.6); }
+  .door-panel.right-panel .door-knob { right: auto; left: 18px; }
+
+  .door-panel.open-single { transform: rotateY(-85deg); }
+  .door-panel.open-left { transform: rotateY(-85deg); }
+  .door-panel.open-right { transform: rotateY(85deg); }
+
+  .door-behind {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, #4a3000 0%, #1a0f00 50%, #080500 100%);
+    z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .door-behind::after {
+    content: '✓'; font-size: 80px; color: var(--gold);
+    opacity: 0; transition: opacity 0.5s 0.8s;
+    text-shadow: 0 0 40px rgba(201,168,76,1);
+  }
+  .door-behind.show-check::after { opacity: 1; }
+  .door-behind.final-glow {
+    background: radial-gradient(ellipse at 50% 50%, #fff8e0 0%, #ffd700 30%, #ff8c00 60%, #1a0f00 100%);
+    animation: finalPulse 1s ease infinite alternate;
+  }
+  @keyframes finalPulse { from { opacity: 0.8; } to { opacity: 1; } }
+
+  /* ===== QUESTION PANEL ===== */
+  #question-panel {
+    margin-top: 24px; width: 490px; max-width: 92vw;
+    background: linear-gradient(160deg, #1a1208 0%, #100c04 100%);
+    border: 1px solid #3a2808; border-radius: 4px; padding: 20px 24px;
+    box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(201,168,76,0.15);
+    position: relative;
+  }
+  #question-panel::before {
+    content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  #question-text {
+    font-size: 16px; color: #e8d4a0; text-align: center; line-height: 1.7;
+    margin-bottom: 18px; min-height: 48px; text-shadow: 0 1px 8px rgba(201,168,76,0.2);
+  }
+  #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .choice-btn {
+    padding: 10px 12px;
+    background: linear-gradient(160deg, #201408, #150e04);
+    border: 1px solid #3a2808; border-radius: 3px; color: #c8a860;
+    font-family: 'Noto Serif JP', serif; font-size: 13px;
+    cursor: pointer; transition: all 0.25s ease; text-align: left; position: relative; overflow: hidden;
+  }
+  .choice-btn:hover { border-color: var(--gold); color: var(--gold-light); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(201,168,76,0.15); }
+  .choice-btn.correct { border-color: #40c060; color: #80ff80; background: linear-gradient(160deg, #102008, #081404); box-shadow: 0 0 20px rgba(64,192,96,0.3); }
+  .choice-btn.wrong { border-color: #c04040; color: #ff8080; background: linear-gradient(160deg, #200808, #140404); box-shadow: 0 0 20px rgba(192,64,64,0.3); }
+  .choice-btn:disabled { cursor: not-allowed; }
+
+  /* ===== SEND BACK ===== */
+  #sendback {
+    position: fixed; inset: 0; z-index: 200; background: #000;
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+  }
+  #sendback.active { display: flex; animation: fadeInBlack 0.3s ease forwards; }
+  @keyframes fadeInBlack { from { opacity: 0; } to { opacity: 1; } }
+
+  .sendback-text {
+    font-family: 'Cinzel Decorative', serif; color: #c04030; font-size: 26px;
+    text-align: center; animation: pulseRed 0.4s ease infinite alternate; margin-bottom: 14px;
+  }
+  @keyframes pulseRed {
+    from { text-shadow: 0 0 20px rgba(200,60,40,0.6); }
+    to { text-shadow: 0 0 50px rgba(255,80,40,1), 0 0 100px rgba(200,0,0,0.4); }
+  }
+  .sendback-sub { font-family: 'Noto Serif JP', serif; color: #604030; font-size: 13px; letter-spacing: 4px; }
+  .sendback-doors { display: flex; gap: 8px; margin-top: 28px; align-items: flex-end; }
+  .sendback-door {
+    width: 26px; height: 44px;
+    background: linear-gradient(180deg, #3a2010, #1a0c04);
+    border: 1px solid #2a1808; border-radius: 2px 2px 0 0; position: relative; transition: all 0.3s;
+  }
+  .sendback-door::before { content: attr(data-num); position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #604030; font-family: 'Cinzel Decorative', serif; font-size: 8px; }
+  .sendback-door.highlight { background: linear-gradient(180deg, #c04030, #800020); border-color: #ff4030; box-shadow: 0 0 20px rgba(200,0,0,0.5); }
+  .sendback-door.highlight::before { color: #fff; }
+
+  /* ===== START SCREEN ===== */
+  #start-screen {
+    position: fixed; inset: 0; z-index: 300;
+    background: radial-gradient(ellipse at 50% 50%, #1a1008 0%, #060402 100%);
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+  }
+  .start-title {
+    font-family: 'Cinzel Decorative', serif; color: var(--gold);
+    font-size: clamp(20px, 5vw, 38px); text-align: center;
+    animation: glowPulse 2s ease infinite alternate; letter-spacing: 4px;
+  }
+  @keyframes glowPulse {
+    from { text-shadow: 0 0 20px rgba(201,168,76,0.6); }
+    to { text-shadow: 0 0 50px rgba(240,208,112,1), 0 0 100px rgba(201,168,76,0.5); }
+  }
+  .start-sub { font-family: 'Noto Serif JP', serif; color: #806040; font-size: 14px; letter-spacing: 3px; text-align: center; line-height: 2; }
+  .start-btn {
+    margin-top: 16px; padding: 13px 44px;
+    background: linear-gradient(160deg, #2a1c08, #1a1004); border: 1px solid var(--gold); border-radius: 2px;
+    color: var(--gold-light); font-family: 'Cinzel Decorative', serif; font-size: 15px; letter-spacing: 3px;
+    cursor: pointer; transition: all 0.3s; box-shadow: 0 0 20px rgba(201,168,76,0.1);
+    position: relative; overflow: hidden;
+  }
+  .start-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(201,168,76,0.15), transparent);
+    transform: translateX(-100%); transition: transform 0.5s;
+  }
+  .start-btn:hover::before { transform: translateX(100%); }
+  .start-btn:hover { color: #fff; border-color: var(--gold-light); box-shadow: 0 0 40px rgba(201,168,76,0.3); }
+
+  /* ===== LETTER OVERLAY ===== */
+  #letter-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: radial-gradient(ellipse at 50% 40%, #1a1208 0%, #050302 100%);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 22px;
+  }
+  #letter-overlay.active { display: flex; animation: fadeInBlack 1s ease forwards; }
+
+  .letter-title-bar {
+    font-family: 'Cinzel Decorative', serif; color: var(--gold); font-size: 15px; letter-spacing: 7px;
+    text-shadow: 0 0 20px rgba(201,168,76,0.6);
+  }
+
+  /* Letter wrapper with candle glow */
+  .letter-wrapper {
+    position: relative;
+    filter: drop-shadow(0 8px 40px rgba(201,168,76,0.2));
+  }
+
+  /* Parchment paper */
+  .letter-page {
+    width: min(400px, 88vw);
+    min-height: 320px;
+    background: linear-gradient(160deg, #faf4e0 0%, #f2e4b8 40%, #e8d49a 100%);
+    border-radius: 2px 5px 5px 2px;
+    padding: 40px 40px 36px;
+    position: relative;
+    box-shadow:
+      -5px 0 15px rgba(0,0,0,0.6),
+      5px 5px 30px rgba(0,0,0,0.7),
+      inset 0 0 80px rgba(160,120,40,0.12),
+      inset 4px 0 10px rgba(160,120,40,0.18);
+    display: none;
+  }
+  .letter-page.visible {
+    display: block;
+    animation: pageReveal 0.55s cubic-bezier(0.2,0,0.3,1) forwards;
+  }
+  @keyframes pageReveal {
+    from { opacity: 0; transform: perspective(600px) rotateY(-18deg) translateX(-30px); }
+    to { opacity: 1; transform: perspective(600px) rotateY(0deg) translateX(0); }
+  }
+
+  /* Left binding edge */
+  .letter-page::before {
+    content: ''; position: absolute; top: 0; left: -1px; bottom: 0; width: 6px;
+    background: linear-gradient(90deg, rgba(100,70,20,0.25), transparent);
+    border-left: 1px solid rgba(120,80,20,0.3);
+  }
+
+  /* Inner border */
+  .letter-page::after {
+    content: ''; position: absolute; inset: 12px;
+    border: 1px solid rgba(100,70,20,0.2); pointer-events: none;
+  }
+
+  /* Wax seal — only on page 1 */
+  .wax-seal {
+    position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+    width: 48px; height: 48px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ff6050, #b02020 55%, #6a0010);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,120,80,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; z-index: 10;
+    animation: sealDrop 0.4s 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes sealDrop {
+    from { transform: translateX(-50%) scale(0) rotate(-40deg); opacity: 0; }
+    to { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .page-num { position: absolute; bottom: 13px; right: 18px; font-family: 'Cinzel Decorative', serif; font-size: 9px; color: rgba(80,50,10,0.5); letter-spacing: 2px; }
+
+  /* Letter text */
+  .letter-heading {
+    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
+    font-size: 13px; color: #4a2e08; text-align: center;
+    letter-spacing: 5px; margin-bottom: 18px;
+    border-bottom: 1px solid rgba(80,50,10,0.2); padding-bottom: 12px;
+  }
+  .letter-body {
+    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
+    font-size: 14px; color: #2a1808; line-height: 2.3; text-align: justify;
+  }
+  .letter-body p { margin-bottom: 12px; }
+  .letter-body p:last-child { margin-bottom: 0; }
+  .letter-sig {
+    text-align: right; margin-top: 18px; padding-top: 12px;
+    border-top: 1px solid rgba(80,50,10,0.15);
+    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
+    font-size: 13px; color: #4a2e08; font-style: italic; line-height: 2;
+  }
+
+  /* Decorative ornament line */
+  .ornament {
+    text-align: center; color: rgba(100,70,20,0.4); font-size: 16px;
+    margin: 12px 0; letter-spacing: 6px;
+  }
+
+  /* ===== LETTER NAV ===== */
+  .letter-nav { display: flex; gap: 14px; align-items: center; }
+  .nav-btn {
+    padding: 9px 24px; background: transparent;
+    border: 1px solid #3a2808; border-radius: 2px; color: #806030;
+    font-family: 'Cinzel Decorative', serif; font-size: 10px; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.3s;
+  }
+  .nav-btn:hover { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 20px rgba(201,168,76,0.15); }
+  .nav-btn.primary { border-color: var(--gold); color: var(--gold); background: linear-gradient(160deg, #2a1c08, #1a1004); }
+  .nav-btn.primary:hover { background: linear-gradient(160deg, #3a2808, #2a1a08); box-shadow: 0 0 30px rgba(201,168,76,0.25); }
+  .page-indicator { font-family: 'Cinzel Decorative', serif; font-size: 10px; color: #604020; letter-spacing: 2px; }
+
+  /* ===== PARTICLES ===== */
+  .particle { position: fixed; border-radius: 50%; pointer-events: none; z-index: 250; animation: fallDown 2.5s ease forwards; }
+  @keyframes fallDown {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ===== UTILS ===== */
+  #overlay { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    15% { transform: translateX(-12px) rotate(-1deg); }
+    30% { transform: translateX(10px) rotate(1deg); }
+    45% { transform: translateX(-8px); }
+    60% { transform: translateX(8px); }
+    75% { transform: translateX(-4px); }
+    90% { transform: translateX(4px); }
+  }
+  .shake { animation: shake 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="start-screen">
+  <div class="start-title">〜 とびらのクイズ 〜</div>
+  <div class="start-sub">
+    6つの先生クイズを作りました！<br>
+    正かいすれば とびらが ひらくよ！<br>
+    <span style="color:#804030">まちがえると さいしょのとびらへ もどってやりなおし！</span>
+  </div>
+  <button class="start-btn" onclick="startGame()">ゲームスタート！</button>
+</div>
+
+<!-- MAIN SCENE -->
+<div id="scene">
+  <div class="torch left"><div class="torch-flame"></div><div class="torch-body"></div></div>
+  <div class="torch right"><div class="torch-flame"></div><div class="torch-body"></div></div>
+
+  <div id="door-area">
+    <div id="progress"></div>
+    <div id="door-number-display" class="door-number"></div>
+    <div id="door-wrapper">
+      <div class="door-frame"></div>
+      <div class="door-behind" id="door-behind"></div>
+    </div>
+    <div id="question-panel">
+      <div id="question-text"></div>
+      <div id="choices"></div>
+    </div>
+  </div>
+  <div id="overlay"></div>
+</div>
+
+<!-- SEND BACK SCREEN -->
+<div id="sendback">
+  <div class="sendback-text">― もういちどやってみよう！ ―</div>
+  <div class="sendback-sub">正かいめざしてがんばろう！…</div>
+  <div class="sendback-doors" id="sendback-doors"></div>
+</div>
+
+<!-- LETTER OVERLAY -->
+<div id="letter-overlay">
+  <div class="letter-title-bar">✦ &nbsp; てがみ &nbsp; ✦</div>
+
+  <div class="letter-wrapper">
+
+    <!-- =====================================================
+         【てがみ 1まいめ】ここをへんしゅうしてください
+         ・letter-heading : てがみのタイトル
+         ・letter-body の <p> タグの中 : てがみのほんぶん
+         ・letter-sig : おわりのことば・さしだしにん
+         ===================================================== -->
+    <div class="letter-page visible" id="letter-page-1">
+      <div class="wax-seal">🔱</div>
+      <div class="letter-heading">― よこい先生からのてがみ ―</div>
+      <div class="letter-body">
+        <p>2年1組のみんなへ、</p>
+        <p>みんなといっしょにすごした時間は本当にたのしかったです！みんながえがおで話してくれて、先生の心は思い出でいっぱいです。</p>
+        <p>この2しゅうかんでみんなのいいところをたくさん見つけました。これからも友だちと力を合わせて、みんなですてきな3年生になってください！</p>
+	<p>ずっとおうえんしています！</p>
+      </div>
+      <div class="ornament">✦ ✦ ✦</div>
+      <div class="letter-sig">― よこい先生より―</div>
+      <div class="page-num">I / II</div>
+    </div>
+    <!-- ===== てがみ 1まいめ ここまで ===== -->
+
+    <!-- =====================================================
+         【てがみ 2まいめ】ここをへんしゅうしてください
+         ・letter-heading : てがみのタイトル
+         ・letter-body の <p> タグの中 : てがみのほんぶん
+         ・letter-sig : おわりのことば・さしだしにん
+         ===================================================== -->
+    <div class="letter-page" id="letter-page-2">
+      <div class="wax-seal">🔱</div>
+      <div class="letter-heading">― さかもと先生からのてがみ ―</div>
+      <div class="letter-body">
+        <p>2年1組のみなさんへ</p>
+        <p>2週間というみじかい時間ではありましたが、本当にありがとうございました！みなさんとじゅぎょうをしたり、おにごっこやサッカーなどをしてすごした時間はわたしにとってすてきな思い出になりました！</p>
+        <p>みなさんと出会えてわたしは幸せです！</p>
+        <p>これからのみなさんのかつやくをおうえんしています！</p>
+      </div>
+      <div class="ornament">✦ ✦ ✦</div>
+      <div class="letter-sig">― さかもと先生より―</div>
+      <div class="page-num">II / II</div>
+    </div>
+    <!-- ===== てがみ 2まいめ ここまで ===== -->
+
+  </div>
+
+  <div class="letter-nav">
+    <button class="nav-btn" id="prev-btn" onclick="letterPrev()" style="display:none">◀ まえのページ</button>
+    <div class="page-indicator" id="page-indicator">ページ 1 / 2</div>
+    <button class="nav-btn primary" id="next-btn" onclick="letterNext()">つぎのページ ▶</button>
+  </div>
+</div>
+
+<script>
+
+const QUESTIONS = [
+  // --- もんだい 1 ---
+  {
+    q: "さかもと先生の出しんはどこでしょうか？",
+    choices: ["いばらきけん", "ぐんまけん", "とちぎけん", "さいたまけん"],
+    answer: 2
+  },
+  // --- もんだい 2 ---
+  {
+    q: "さかもと先生のきょうだいこうせいはなんでしょうか？",
+    choices: ["おとうと", "おねえちゃん", "いもうと", "おにいちゃん"],
+    answer: 0
+  },
+  // --- もんだい 3 ---
+  {
+    q: "さかもと先生のどうとくのさいごのじゅぎょうはなにをしたかな？",
+    choices: ["黄色いベンチ", "なかよしだけど", "ありがとうの手紙", "けんかをしたけど"],
+    answer: 3
+  },
+  // --- もんだい 4 ---
+  {
+    q: "よこい先生の出しんはどこでしょうか？",
+    choices: ["みえけん", "ぐんまけん", "あいちけん", "しずおかけん"],
+    answer: 3
+  },
+  // --- もんだい 5 ---
+  {
+    q: "よこい先生のたんじょうびはいつでしょう？",
+    choices: ["8/23", "9/13", "6/7", "12/26"],
+    answer: 1
+  },
+  // --- もんだい 6（さいごのもんだい）---
+  {
+    q: "さいごのもんだい：よこい先生のスーホと白い馬のじゅぎょうはどの場面をやりましたか？",
+    choices: ["3", "4", "2と3", "3と4"],
+    answer: 3
+  }
+];
+// ===== もんだいのへんしゅう ここまで =====
+
+const TOTAL = QUESTIONS.length;
+let currentQ = 0, locked = false, openedDoors = [];
+let letterPage = 1;
+const LETTER_PAGES = 2;
+
+// ===== PROGRESS =====
+function buildProgress() {
+  const el = document.getElementById('progress');
+  el.innerHTML = '';
+  for (let i = 0; i < TOTAL; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'step-dot' + (i < openedDoors.length ? ' done' : i === currentQ ? ' active' : '');
+    dot.textContent = i + 1;
+    el.appendChild(dot);
+    if (i < TOTAL - 1) {
+      const line = document.createElement('div');
+      line.className = 'step-line' + (i < openedDoors.length ? ' done' : '');
+      el.appendChild(line);
+    }
+  }
+}
+
+// ===== DOOR =====
+function buildDoor(index) {
+  const wrapper = document.getElementById('door-wrapper');
+  const isLast = index === TOTAL - 1;
+  const behind = document.getElementById('door-behind');
+
+  wrapper.querySelectorAll('.door-panel').forEach(p => p.remove());
+  behind.className = 'door-behind';
+  document.getElementById('door-number-display').textContent = `だい ${index + 1} のとびら`;
+
+  if (isLast) {
+    wrapper.classList.add('double');
+    ['left-panel', 'right-panel'].forEach(cls => {
+      const p = document.createElement('div');
+      p.className = `door-panel ${cls}`;
+      p.innerHTML = '<div class="door-knob"></div>';
+      wrapper.appendChild(p);
+    });
+  } else {
+    wrapper.classList.remove('double');
+    const p = document.createElement('div');
+    p.className = 'door-panel';
+    p.innerHTML = '<div class="door-knob"></div>';
+    wrapper.appendChild(p);
+  }
+}
+
+// ===== QUESTION =====
+function buildQuestion(index) {
+  const q = QUESTIONS[index];
+  document.getElementById('question-text').textContent = q.q;
+
+  // Shuffle choices while tracking the correct answer
+  const indices = q.choices.map((_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const shuffledChoices = indices.map(i => q.choices[i]);
+  const newCorrect = indices.indexOf(q.answer);
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  shuffledChoices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = `${['Ａ','Ｂ','Ｃ','Ｄ'][i]}．${c}`;
+    btn.onclick = () => handleAnswer(i, btn, newCorrect);
+    choicesEl.appendChild(btn);
+  });
+}
+
+// ===== ANSWER =====
+function handleAnswer(chosen, btn, correct) {
+  if (locked) return;
+  locked = true;
+  const isCorrect = chosen === correct;
+  document.querySelectorAll('.choice-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) b.classList.add('correct');
+  });
+  if (!isCorrect) {
+    btn.classList.add('wrong');
+    document.getElementById('door-area').classList.add('shake');
+    setTimeout(() => document.getElementById('door-area').classList.remove('shake'), 500);
+    setTimeout(triggerSendBack, 700);
+  } else {
+    setTimeout(openDoor, 500);
+  }
+}
+
+// ===== OPEN DOOR =====
+function openDoor() {
+  const isLast = currentQ === TOTAL - 1;
+  const behind = document.getElementById('door-behind');
+
+  if (isLast) {
+    document.querySelector('.door-panel.left-panel')?.classList.add('open-left');
+    document.querySelector('.door-panel.right-panel')?.classList.add('open-right');
+    behind.classList.add('final-glow');
+    spawnParticles();
+  } else {
+    document.querySelector('.door-panel:not(.left-panel):not(.right-panel)')?.classList.add('open-single');
+    behind.classList.add('show-check');
+  }
+
+  openedDoors.push(currentQ);
+
+  setTimeout(() => {
+    if (isLast) {
+      showLetter();
+    } else {
+      currentQ++;
+      buildProgress();
+      buildDoor(currentQ);
+      buildQuestion(currentQ);
+      locked = false;
+    }
+  }, isLast ? 2400 : 1400);
+}
+
+// ===== SEND BACK =====
+function triggerSendBack() {
+  const sb = document.getElementById('sendback');
+  const doorsEl = document.getElementById('sendback-doors');
+  doorsEl.innerHTML = '';
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'sendback-door';
+    d.setAttribute('data-num', i + 1);
+    doorsEl.appendChild(d);
+  }
+  sb.classList.add('active');
+  setTimeout(() => doorsEl.querySelectorAll('.sendback-door')[currentQ]?.classList.add('highlight'), 100);
+  setTimeout(() => {
+    const els = doorsEl.querySelectorAll('.sendback-door');
+    els[currentQ]?.classList.remove('highlight');
+    els[0]?.classList.add('highlight');
+  }, 900);
+  setTimeout(() => {
+    sb.classList.remove('active');
+    currentQ = 0;
+    openedDoors = [];
+    buildProgress(); buildDoor(0); buildQuestion(0);
+    locked = false;
+  }, 2200);
+}
+
+// ===== LETTER =====
+function showLetter() {
+  letterPage = 1;
+  renderLetter();
+  document.getElementById('letter-overlay').classList.add('active');
+}
+
+function renderLetter() {
+  for (let i = 1; i <= LETTER_PAGES; i++) {
+    const pg = document.getElementById(`letter-page-${i}`);
+    if (i === letterPage) {
+      pg.classList.add('visible');
+      // re-trigger animation
+      pg.style.animation = 'none';
+      pg.offsetHeight;
+      pg.style.animation = '';
+    } else {
+      pg.classList.remove('visible');
+    }
+  }
+  document.getElementById('prev-btn').style.display = letterPage > 1 ? 'inline-block' : 'none';
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.textContent = letterPage < LETTER_PAGES ? 'つぎのページ ▶' : 'てがみをとじる ✕';
+  document.getElementById('page-indicator').textContent = `ページ ${letterPage} / ${LETTER_PAGES}`;
+}
+
+function letterNext() {
+  if (letterPage < LETTER_PAGES) {
+    letterPage++;
+    renderLetter();
+  } else {
+    document.getElementById('letter-overlay').classList.remove('active');
+    showFinale();
+  }
+}
+
+function letterPrev() {
+  if (letterPage > 1) { letterPage--; renderLetter(); }
+}
+
+function showFinale() {
+  const div = document.createElement('div');
+  div.id = 'finale';
+  div.style.cssText = `
+    position:fixed;inset:0;z-index:300;
+    background:radial-gradient(ellipse at 50% 30%,#3a2800 0%,#100a00 50%,#000 100%);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;
+    animation:fadeInBlack 0.8s ease forwards;
+  `;
+  div.innerHTML = `
+    
+    <div style="font-family:'Cinzel Decorative',serif;color:var(--gold-light);font-size:clamp(22px,5vw,42px);text-align:center;animation:glowPulse 1.5s ease infinite alternate;letter-spacing:5px;">ぜんもん せいかい！</div>
+    <div style="font-family:'Noto Serif JP',serif;color:#c09050;font-size:14px;letter-spacing:3px;text-align:center;line-height:2.3;">2しゅうかん本当にありがとう！<br>2年1組でよかったです☺️</div>
+    <button onclick="document.getElementById('finale').remove();initGame();" style="margin-top:12px;padding:11px 32px;background:transparent;border:1px solid #5a4020;border-radius:2px;color:#806030;font-family:'Noto Serif JP',serif;font-size:13px;letter-spacing:2px;cursor:pointer;transition:all 0.3s" onmouseover="this.style.borderColor='#c9a84c';this.style.color='#c9a84c'" onmouseout="this.style.borderColor='#5a4020';this.style.color='#806030'">もういちど ちょうせんする</button>
+  `;
+  document.body.appendChild(div);
+}
+
+// ===== PARTICLES =====
+function spawnParticles() {
+  const colors = ['#ffd700','#ffaa00','#ff8800','#fff8aa','#ffe066'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[~~(Math.random()*5)]};animation-delay:${Math.random()*1.5}s;animation-duration:${1.5+Math.random()*2}s;width:${4+Math.random()*8}px;height:${4+Math.random()*8}px;`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 4500);
+  }
+}
+
+// ===== GAME =====
+function startGame() {
+  const ss = document.getElementById('start-screen');
+  ss.style.animation = 'fadeInBlack 0.4s ease reverse forwards';
+  setTimeout(() => ss.style.display = 'none', 400);
+  initGame();
+}
+
+function initGame() {
+  currentQ = 0; openedDoors = []; locked = false;
+  buildProgress(); buildDoor(0); buildQuestion(0);
+}
+</script>
+</body>
+</html>
